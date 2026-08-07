@@ -1,5 +1,5 @@
 {
-  "name": "com.ggemco.2d.test-automation",
+  "name": "com.ggemco.2d.test.automation",
   "version": "0.0.1",
   "displayName": "GGemCo 2D Test Automation",
   "description": "GGemCo 2D 자동 테스트 패키지 입니다.",
@@ -9,8 +9,14 @@
     "url": "https://github.com/GGemCo/unity-package-2d-test-automation.git"
   },
   "dependencies": {
+    "com.unity.test-framework": "1.3.7"
   },
   "samples": [
+    {
+      "displayName": "Basic Scenario",
+      "description": "코드 기반 자동화 시나리오와 공통 Step 사용 예제입니다.",
+      "path": "Samples~/BasicScenario"
+    }
   ],
   "keywords": [
     "test"

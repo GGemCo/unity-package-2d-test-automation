@@ -1,0 +1,21 @@
+{
+  "name": "GGemCo2DTestAutomation.Editor.Tests",
+  "rootNamespace": "GGemCo2DTestAutomation.Tests",
+  "references": [
+    "GGemCo2DTestAutomation.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

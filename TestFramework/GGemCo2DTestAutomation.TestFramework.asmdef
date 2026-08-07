@@ -1,0 +1,19 @@
+{
+  "name": "GGemCo2DTestAutomation.TestFramework",
+  "rootNamespace": "GGemCo2DTestAutomation.TestFramework",
+  "references": [
+    "GGemCo2DTestAutomation.Runtime"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}
