@@ -14,13 +14,26 @@ namespace GGemCo2DTestAutomationEditor
         private static readonly GUIContent RunContent = new GUIContent("선택 시나리오 실행");
         private static readonly GUIContent CancelContent = new GUIContent("실행 취소");
         private static readonly GUIContent OpenResultContent = new GUIContent("결과 파일 열기");
+        private static readonly GUIContent RepeatCountContent = new GUIContent(
+            "시나리오 반복 횟수",
+            "선택한 시나리오 전체를 준비와 정리 단계까지 포함하여 다시 실행할 횟수입니다.");
+
+        private const int MinimumRepeatCount = 1;
+        private const int MaximumRepeatCount = 1000;
 
         private IReadOnlyList<AutomationScenarioDescriptor> _descriptors;
         private AutomationRunner _runner;
         private AutomationScenarioResult _lastResult;
+        private AutomationScenarioDescriptor _repeatDescriptor;
         private Vector2 _scenarioScroll;
         private Vector2 _resultScroll;
         private int _selectedIndex = -1;
+        [SerializeField] private int _scenarioRepeatCount = MinimumRepeatCount;
+        private int _targetRepeatCount;
+        private int _completedRepeatCount;
+        private int _passedRepeatCount;
+        private bool _isRepeatRunActive;
+        private string _repeatError = string.Empty;
 
         /// <summary>
         /// 자동화 실행 창을 엽니다.
@@ -39,6 +52,10 @@ namespace GGemCo2DTestAutomationEditor
 
         private void OnEnable()
         {
+            _scenarioRepeatCount = Mathf.Clamp(
+                _scenarioRepeatCount,
+                MinimumRepeatCount,
+                MaximumRepeatCount);
             RefreshScenarios();
             EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
         }
@@ -46,6 +63,7 @@ namespace GGemCo2DTestAutomationEditor
         private void OnDisable()
         {
             EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+            StopRepeatRun();
             UnbindRunner();
         }
 
@@ -135,8 +153,16 @@ namespace GGemCo2DTestAutomationEditor
 
         private void DrawExecutionControls()
         {
-            bool isRunning = _runner != null && _runner.IsRunning;
+            bool isRunning = _isRepeatRunActive || (_runner != null && _runner.IsRunning);
             AutomationScenarioDescriptor descriptor = GetSelectedDescriptor();
+
+            using (new EditorGUI.DisabledScope(isRunning))
+            {
+                _scenarioRepeatCount = Mathf.Clamp(
+                    EditorGUILayout.IntField(RepeatCountContent, _scenarioRepeatCount),
+                    MinimumRepeatCount,
+                    MaximumRepeatCount);
+            }
 
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -156,14 +182,30 @@ namespace GGemCo2DTestAutomationEditor
                 {
                     if (GUILayout.Button(CancelContent, GUILayout.Width(100f), GUILayout.Height(28f)))
                     {
-                        _runner.Cancel("Editor 실행 창에서 취소했습니다.");
+                        StopRepeatRun();
+                        _runner?.Cancel("Editor 실행 창에서 취소했습니다.");
                     }
                 }
             }
 
             if (isRunning)
             {
-                EditorGUILayout.LabelField("현재 단계", _runner.CurrentStepName);
+                EditorGUILayout.LabelField(
+                    "반복 진행",
+                    $"{Mathf.Min(_completedRepeatCount + 1, _targetRepeatCount)} / {_targetRepeatCount}");
+                EditorGUILayout.LabelField("현재 단계", _runner?.CurrentStepName ?? string.Empty);
+            }
+
+            if (_targetRepeatCount > 0)
+            {
+                EditorGUILayout.LabelField(
+                    "반복 결과",
+                    $"완료:{_completedRepeatCount} / 통과:{_passedRepeatCount} / 전체:{_targetRepeatCount}");
+            }
+
+            if (!string.IsNullOrEmpty(_repeatError))
+            {
+                EditorGUILayout.HelpBox(_repeatError, MessageType.Error);
             }
         }
 
@@ -228,8 +270,20 @@ namespace GGemCo2DTestAutomationEditor
             AutomationRuntimeHost host = AutomationRuntimeHost.GetOrCreate();
             BindRunner(host.Runner);
 
-            if (!_runner.StartScenario(scenario))
+            _repeatDescriptor = descriptor;
+            _targetRepeatCount = Mathf.Clamp(
+                _scenarioRepeatCount,
+                MinimumRepeatCount,
+                MaximumRepeatCount);
+            _completedRepeatCount = 0;
+            _passedRepeatCount = 0;
+            _lastResult = null;
+            _repeatError = string.Empty;
+            _isRepeatRunActive = true;
+
+            if (!TryStartScenarioRepeat(scenario))
             {
+                StopRepeatRun();
                 EditorUtility.DisplayDialog(
                     "Test Automation",
                     "시나리오 실행을 시작하지 못했습니다.",
@@ -266,13 +320,95 @@ namespace GGemCo2DTestAutomationEditor
         private void OnScenarioCompleted(AutomationScenarioResult result)
         {
             _lastResult = result;
+            if (result != null)
+            {
+                _completedRepeatCount++;
+                if (result.Status == AutomationStatus.Passed)
+                {
+                    _passedRepeatCount++;
+                }
+            }
+
+            if (!_isRepeatRunActive ||
+                result == null ||
+                result.Status != AutomationStatus.Passed ||
+                _completedRepeatCount >= _targetRepeatCount ||
+                !EditorApplication.isPlaying)
+            {
+                StopRepeatRun();
+                Repaint();
+                return;
+            }
+
+            if (_repeatDescriptor == null)
+            {
+                _repeatError = "다음 반복에 사용할 시나리오 정보가 없습니다.";
+                StopRepeatRun(clearError: false);
+                Repaint();
+                return;
+            }
+
+            if (!_repeatDescriptor.TryCreate(
+                    out IAutomationScenario nextScenario,
+                    out string error))
+            {
+                _repeatError = string.IsNullOrEmpty(error)
+                    ? "다음 반복에 사용할 시나리오 인스턴스를 생성하지 못했습니다."
+                    : error;
+
+                StopRepeatRun(clearError: false);
+                Repaint();
+                return;
+            }
+
+            if (!TryStartScenarioRepeat(nextScenario))
+            {
+                _repeatError = "다음 시나리오 반복 실행을 시작하지 못했습니다.";
+                StopRepeatRun(clearError: false);
+            }
+
             Repaint();
+        }
+
+        /// <summary>
+        /// 현재 반복 번호를 Console에 기록하고 Runner에 새 시나리오 실행을 요청합니다.
+        /// </summary>
+        /// <param name="scenario">이번 반복에서 사용할 새 시나리오 인스턴스입니다.</param>
+        /// <returns>Runner가 실행 요청을 수락하면 <see langword="true"/>입니다.</returns>
+        private bool TryStartScenarioRepeat(IAutomationScenario scenario)
+        {
+            if (_runner == null || scenario == null || !_isRepeatRunActive)
+            {
+                return false;
+            }
+
+            int repeatNumber = _completedRepeatCount + 1;
+            string scenarioId = _repeatDescriptor?.Metadata?.Id ?? "<unknown>";
+            Debug.Log(
+                $"[Automation] 시나리오 반복 실행. id:{scenarioId}, " +
+                $"repeat:{repeatNumber}/{_targetRepeatCount}");
+            return _runner.StartScenario(scenario);
+        }
+
+        /// <summary>
+        /// 현재 반복 실행 예약을 중단하고 다음 시나리오가 시작되지 않도록 상태를 정리합니다.
+        /// </summary>
+        /// <param name="clearError">반복 시작 오류 메시지도 함께 지울지 여부입니다.</param>
+        private void StopRepeatRun(bool clearError = true)
+        {
+            _isRepeatRunActive = false;
+            _repeatDescriptor = null;
+            if (clearError)
+            {
+                _repeatError = string.Empty;
+            }
         }
 
         private void OnPlayModeStateChanged(PlayModeStateChange state)
         {
             if (state == PlayModeStateChange.ExitingPlayMode || state == PlayModeStateChange.EnteredEditMode)
             {
+                StopRepeatRun();
                 UnbindRunner();
             }
 
