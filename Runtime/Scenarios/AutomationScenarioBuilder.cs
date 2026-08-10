@@ -5,48 +5,6 @@ using System.Collections.Generic;
 namespace GGemCo2DTestAutomation
 {
     /// <summary>
-    /// 프로젝트별 자동화 시나리오가 구현해야 하는 실행 정의입니다.
-    /// </summary>
-    public interface IAutomationScenario
-    {
-        /// <summary>
-        /// 시나리오 검색, 표시, 결과 기록에 사용할 메타데이터입니다.
-        /// </summary>
-        AutomationScenarioMetadata Metadata { get; }
-
-        /// <summary>
-        /// 준비, 행동, 검증, 정리 단계를 실행 순서대로 구성합니다.
-        /// </summary>
-        /// <param name="builder">공통 자동화 단계를 등록할 빌더입니다.</param>
-        void Build(AutomationScenarioBuilder builder);
-    }
-
-    /// <summary>
-    /// 시나리오의 일반 단계와 항상 실행되는 정리 단계를 보관하는 실행 계획입니다.
-    /// </summary>
-    public sealed class AutomationScenarioPlan
-    {
-        private readonly IAutomationStep[] _steps;
-        private readonly IAutomationStep[] _cleanupSteps;
-
-        internal AutomationScenarioPlan(IAutomationStep[] steps, IAutomationStep[] cleanupSteps)
-        {
-            _steps = steps ?? Array.Empty<IAutomationStep>();
-            _cleanupSteps = cleanupSteps ?? Array.Empty<IAutomationStep>();
-        }
-
-        /// <summary>
-        /// 실패 또는 취소 전까지 순서대로 실행할 일반 단계입니다.
-        /// </summary>
-        public IReadOnlyList<IAutomationStep> Steps => _steps;
-
-        /// <summary>
-        /// 일반 단계 결과와 관계없이 순서대로 실행할 정리 단계입니다.
-        /// </summary>
-        public IReadOnlyList<IAutomationStep> CleanupSteps => _cleanupSteps;
-    }
-
-    /// <summary>
     /// 코드 기반 시나리오의 공통 Step을 구성합니다.
     /// </summary>
     public sealed class AutomationScenarioBuilder
@@ -195,6 +153,11 @@ namespace GGemCo2DTestAutomation
             return new AutomationScenarioPlan(_steps.ToArray(), _cleanupSteps.ToArray());
         }
 
+        /// <summary>
+        /// 외부에서 전달된 사용자 정의 단계가 유효한지 확인합니다.
+        /// </summary>
+        /// <param name="step">검증할 자동화 단계입니다.</param>
+        /// <returns>유효한 자동화 단계입니다.</returns>
         private static IAutomationStep ValidateStep(IAutomationStep step)
         {
             return step ?? throw new ArgumentNullException(nameof(step));

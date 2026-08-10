@@ -89,6 +89,29 @@ Driver의 책임은 다음과 같습니다.
 
 Runtime에는 `UnityEditor` 또는 NUnit 참조를 추가하지 않습니다.
 
+### 폴더 및 타입 배치
+
+Runtime과 Editor의 최상위 타입은 검색과 변경 범위를 명확히 하기 위해 역할별 폴더와 개별 C# 파일로 분리합니다.
+폴더가 나뉘어도 namespace와 asmdef 경계는 변경하지 않습니다.
+
+```text
+Runtime/
+├── Context/       # 실행 공유 상태, 단계 컨텍스트, 취소 상태
+├── Diagnostics/   # Unity 로그 수집과 결과 산출물 저장
+├── Execution/     # 시나리오 실행기와 Runtime 호스트
+├── Results/       # 상태 enum과 실행 결과 모델
+├── Scenarios/     # 시나리오 계약, 메타데이터, 빌더, 실행 옵션
+└── Steps/         # 공통 자동화 단계 계약과 구현
+
+Editor/GGemCoTool/
+├── Config/        # 메뉴 및 Editor 설정
+├── Discovery/     # 시나리오 타입 검색과 설명자
+└── Runner/        # 자동화 실행 EditorWindow
+```
+
+public 또는 internal 최상위 타입은 원칙적으로 타입명과 같은 파일에 둡니다. 특정 테스트에서만 사용하는
+private 중첩 fixture와 특정 설정 클래스에서만 의미가 있는 중첩 enum은 사용 위치에 함께 둡니다.
+
 ## 5. 시간 및 Coroutine 규칙
 
 - 타임아웃은 `Time.realtimeSinceStartup` 기준입니다.

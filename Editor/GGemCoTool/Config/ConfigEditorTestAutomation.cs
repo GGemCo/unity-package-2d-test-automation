@@ -35,7 +35,7 @@ namespace GGemCo2DTestAutomationEditor
             /// <summary>테스트 도구 메뉴 섹션의 시작 위치입니다.</summary>
             Test = GGemCoToolMenuPriority.TestAutomationTest,
             TestAutomation = GGemCoToolMenuPriority.TestAutomationTest + 1,
-            
+
             Debug = GGemCoToolMenuPriority.TestAutomationDebug,
 
             /// <summary>기타 도구 메뉴 섹션의 시작 위치입니다.</summary>
@@ -82,7 +82,7 @@ namespace GGemCo2DTestAutomationEditor
         /// "Addressable 셋팅하기" 메뉴 경로입니다.
         /// </summary>
         public const string NameToolTestAutomation = NameToolTest + "자동 테스트 실행기";
-        
+
         // 디버그
         private const string NameToolDebug = NameToolGGemCoTestAutomation + GGemCoToolMenu.Debug;
 

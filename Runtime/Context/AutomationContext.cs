@@ -224,6 +224,9 @@ namespace GGemCo2DTestAutomation
             AddLog(severity, message, stackTrace);
         }
 
+        /// <summary>
+        /// 지정한 심각도의 메시지를 현재 시나리오 결과에 기록합니다.
+        /// </summary>
         private void AddLog(AutomationMessageSeverity severity, string message, string stackTrace)
         {
             if (severity == AutomationMessageSeverity.Error)
@@ -238,6 +241,9 @@ namespace GGemCo2DTestAutomation
                 Time.realtimeSinceStartup - _startedAtRealtime));
         }
 
+        /// <summary>
+        /// 일반 C# 객체와 파괴된 Unity Object를 모두 고려해 null 여부를 확인합니다.
+        /// </summary>
         private static bool IsUnityNull<T>(T value) where T : class
         {
             if (value == null)
@@ -246,77 +252,6 @@ namespace GGemCo2DTestAutomation
             }
 
             return value is UnityEngine.Object unityObject && unityObject == null;
-        }
-    }
-
-    /// <summary>
-    /// 실행 중인 자동화 시나리오의 취소 요청을 관리합니다.
-    /// </summary>
-    internal sealed class AutomationCancellation
-    {
-        /// <summary>
-        /// 취소 요청 여부입니다.
-        /// </summary>
-        public bool IsCancellationRequested { get; private set; }
-
-        /// <summary>
-        /// 취소 요청 사유입니다.
-        /// </summary>
-        public string Reason { get; private set; } = string.Empty;
-
-        /// <summary>
-        /// 실행 중인 시나리오에 취소를 요청합니다.
-        /// </summary>
-        internal void Request(string reason)
-        {
-            if (IsCancellationRequested)
-            {
-                return;
-            }
-
-            IsCancellationRequested = true;
-            Reason = string.IsNullOrWhiteSpace(reason) ? "사용자가 실행을 취소했습니다." : reason;
-        }
-    }
-
-    /// <summary>
-    /// 개별 단계가 실패 상태와 메시지를 실행기에 전달하는 컨텍스트입니다.
-    /// </summary>
-    public sealed class AutomationStepContext
-    {
-        internal AutomationStepContext(AutomationContext scenarioContext)
-        {
-            Scenario = scenarioContext ?? throw new ArgumentNullException(nameof(scenarioContext));
-        }
-
-        /// <summary>
-        /// 시나리오 전체에서 공유하는 실행 컨텍스트입니다.
-        /// </summary>
-        public AutomationContext Scenario { get; }
-
-        /// <summary>
-        /// 단계가 검증 실패를 보고했는지 여부입니다.
-        /// </summary>
-        public bool HasFailed { get; private set; }
-
-        /// <summary>
-        /// 단계 검증 실패 메시지입니다.
-        /// </summary>
-        public string FailureMessage { get; private set; } = string.Empty;
-
-        /// <summary>
-        /// 현재 단계를 검증 실패로 표시합니다.
-        /// </summary>
-        /// <param name="message">기대값과 실제값을 포함한 실패 원인입니다.</param>
-        public void Fail(string message)
-        {
-            if (HasFailed)
-            {
-                return;
-            }
-
-            HasFailed = true;
-            FailureMessage = string.IsNullOrWhiteSpace(message) ? "자동화 단계 검증에 실패했습니다." : message;
         }
     }
 }
