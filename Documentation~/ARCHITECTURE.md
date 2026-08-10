@@ -64,6 +64,7 @@ Build Plan
 - `SetValue<T>` / `TryGetValue<T>`: 단계 사이의 간단한 실행 값 공유
 - `RegisterCleanup`: 이벤트 구독, 정책 억제 토큰, 임시 리소스 해제 등록
 - `LogInfo`, `LogWarning`, `LogError`: JSON 결과에 메시지 기록
+- `LogConsoleInfo`: 공통 접두사로 Unity Console에 출력하고 실행 중인 로그 수집기를 통해 JSON 결과에도 기록
 
 등록된 정리 작업은 LIFO 순서로 실행됩니다. 상태를 변경한 시점과 가장 가까운 곳에서 복원 작업을 함께 등록합니다.
 

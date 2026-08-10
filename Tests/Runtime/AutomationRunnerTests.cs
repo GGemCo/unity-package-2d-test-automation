@@ -26,6 +26,9 @@ namespace GGemCo2DTestAutomation.Tests
             Assert.IsNotNull(result);
             Assert.AreEqual(AutomationStatus.Passed, result.Status);
             Assert.IsTrue(scenario.CleanupExecuted);
+            Assert.IsTrue(
+                ContainsLog(result, "[Automation] 시나리오 시작. id:test.runner.pass"),
+                "시나리오 시작 정보가 Unity Console 수집 결과에 기록되어야 합니다.");
         }
 
         /// <summary>
@@ -72,6 +75,31 @@ namespace GGemCo2DTestAutomation.Tests
                 WriteJsonReport = false,
                 FailOnErrorLog = true
             };
+        }
+
+        /// <summary>
+        /// 자동화 결과에 지정한 문자열을 포함하는 로그가 있는지 확인합니다.
+        /// </summary>
+        /// <param name="result">검사할 자동화 실행 결과입니다.</param>
+        /// <param name="messageFragment">로그에서 찾을 문자열입니다.</param>
+        /// <returns>일치하는 로그가 하나 이상 있으면 <see langword="true"/>입니다.</returns>
+        private static bool ContainsLog(AutomationScenarioResult result, string messageFragment)
+        {
+            if (result == null || string.IsNullOrEmpty(messageFragment))
+            {
+                return false;
+            }
+
+            for (int index = 0; index < result.Logs.Count; index++)
+            {
+                AutomationLogEntry log = result.Logs[index];
+                if (log != null && log.Message.Contains(messageFragment))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private sealed class PassingScenario : IAutomationScenario

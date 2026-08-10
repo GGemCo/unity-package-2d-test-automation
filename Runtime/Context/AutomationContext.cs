@@ -163,6 +163,24 @@ namespace GGemCo2DTestAutomation
         }
 
         /// <summary>
+        /// 자동화 정보 메시지를 공통 접두사와 함께 Unity Console에 출력합니다.
+        /// </summary>
+        /// <remarks>
+        /// 실행 중인 <see cref="AutomationLogCollector"/>가 Unity 로그를 결과에 수집하므로
+        /// 같은 메시지를 <see cref="LogInfo"/>로 중복 기록하지 않습니다.
+        /// </remarks>
+        /// <param name="message">Console과 자동화 결과에 기록할 정보 메시지입니다.</param>
+        public void LogConsoleInfo(string message)
+        {
+            if (string.IsNullOrWhiteSpace(message))
+            {
+                return;
+            }
+
+            Debug.Log($"[Automation] {message}");
+        }
+
+        /// <summary>
         /// 자동화 결과에 경고 메시지를 기록합니다.
         /// </summary>
         /// <param name="message">기록할 메시지입니다.</param>

@@ -118,6 +118,7 @@ namespace GGemCo2DTestAutomation
             _logCollector = new AutomationLogCollector(_activeContext);
             IsRunning = true;
             CurrentStepName = string.Empty;
+            _activeContext.LogConsoleInfo(BuildScenarioStartMessage(metadata, runOptions));
             NotifyStateChanged();
 
             AutomationScenarioPlan plan = null;
@@ -253,6 +254,26 @@ namespace GGemCo2DTestAutomation
         public void Cancel(string reason = "")
         {
             _cancellation?.Request(reason);
+        }
+
+        /// <summary>
+        /// 자동화 시나리오 시작 시 Console에 표시할 메타데이터와 실행 옵션 요약을 생성합니다.
+        /// </summary>
+        /// <param name="metadata">실행할 시나리오의 메타데이터입니다.</param>
+        /// <param name="options">이번 실행에 적용된 정규화 실행 옵션입니다.</param>
+        /// <returns>시나리오 식별 정보와 주요 실행 정책을 포함한 한 줄 메시지입니다.</returns>
+        private static string BuildScenarioStartMessage(
+            AutomationScenarioMetadata metadata,
+            AutomationExecutionOptions options)
+        {
+            string tags = metadata.Tags.Count > 0
+                ? string.Join(",", metadata.Tags)
+                : string.Empty;
+
+            return $"시나리오 시작. id:{metadata.Id}, name:{metadata.DisplayName}, " +
+                   $"category:{metadata.Category}, tags:[{tags}], " +
+                   $"defaultStepTimeout:{options.DefaultStepTimeoutSeconds:F2}, " +
+                   $"failOnErrorLog:{options.FailOnErrorLog}, description:{metadata.Description}";
         }
 
         private IEnumerator ExecuteStep(
